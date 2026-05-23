@@ -1,0 +1,286 @@
+{
+  "info": {
+    "name": "Leave Management System",
+    "description": "Employee Leave Management System - Complete API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "manager_token", "value": "" },
+    { "key": "employee_token", "value": "" },
+    { "key": "manager_id", "value": "e1a2b3c4-0001-0001-0001-000000000001" },
+    { "key": "employee_id", "value": "e1a2b3c4-0001-0001-0001-000000000003" },
+    { "key": "leave_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login - Alice (Manager)",
+          "event": [{ "listen": "test", "script": { "exec": ["const res = pm.response.json();", "pm.environment.set('manager_token', res.data.token);", "pm.test('Login successful', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"alice@company.com\",\"password\":\"password123\"}" }
+          }
+        },
+        {
+          "name": "Login - Bob (Manager)",
+          "event": [{ "listen": "test", "script": { "exec": ["const res = pm.response.json();", "pm.environment.set('manager_token', res.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"bob@company.com\",\"password\":\"password123\"}" }
+          }
+        },
+        {
+          "name": "Login - Charlie (Employee)",
+          "event": [{ "listen": "test", "script": { "exec": ["const res = pm.response.json();", "pm.environment.set('employee_token', res.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"charlie@company.com\",\"password\":\"password123\"}" }
+          }
+        },
+        {
+          "name": "Signup - New Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "  pm.environment.set('employee_token', res.data.token);",
+                  "  pm.environment.set('employee_id', res.data.userId);",
+                  "}",
+                  "pm.test('Signup successful', () => pm.response.to.have.status(201));",
+                  "pm.test('Token returned', () => pm.expect(res.data.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/signup",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newemployee@company.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New Employee\",\n  \"role\": \"EMPLOYEE\",\n  \"department\": \"Engineering\",\n  \"managerId\": \"e1a2b3c4-0001-0001-0001-000000000001\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Signup - New Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "  pm.environment.set('manager_token', res.data.token);",
+                  "  pm.environment.set('manager_id', res.data.userId);",
+                  "}",
+                  "pm.test('Signup successful', () => pm.response.to.have.status(201));",
+                  "pm.test('Token returned', () => pm.expect(res.data.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/signup",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newmanager@company.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New Manager\",\n  \"role\": \"MANAGER\",\n  \"department\": \"Operations\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User (me)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Get All Employees (Manager)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/employees?page=0&size=10", "host": ["{{base_url}}"], "path": ["api","employees"], "query": [{"key":"page","value":"0"},{"key":"size","value":"10"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Get Employee by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees/{{employee_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        },
+        {
+          "name": "Get Team Members",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees/team/{{manager_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/employees",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Frank Miller\",\"email\":\"frank@company.com\",\"role\":\"EMPLOYEE\",\"department\":\"Engineering\",\"managerId\":\"e1a2b3c4-0001-0001-0001-000000000001\",\"joiningDate\":\"2026-01-15\"}" }
+          }
+        },
+        {
+          "name": "Update Employee",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/employees/{{employee_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"department\":\"Product\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leave Applications",
+      "item": [
+        {
+          "name": "Apply for Leave (Employee)",
+          "event": [{ "listen": "test", "script": { "exec": ["const res = pm.response.json();", "if (res.data && res.data.id) pm.environment.set('leave_id', res.data.id);", "pm.test('Leave applied', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/leaves",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"leaveType\":\"CASUAL\",\"startDate\":\"2026-06-02\",\"endDate\":\"2026-06-06\",\"reason\":\"Family vacation\"}" }
+          }
+        },
+        {
+          "name": "Get My Leave History",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/leaves",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Get Leave by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/leaves/{{leave_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Cancel Leave",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/leaves/{{leave_id}}/cancel",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Approve Leave (Manager)",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/leaves/{{leave_id}}/approve",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"comment\":\"Approved. Enjoy your vacation!\"}" }
+          }
+        },
+        {
+          "name": "Reject Leave (Manager)",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/leaves/{{leave_id}}/reject",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"comment\":\"Rejected due to project deadlines\"}" }
+          }
+        },
+        {
+          "name": "Get Team Pending Leaves (Manager)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/leaves/team",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leave Balances",
+      "item": [
+        {
+          "name": "Get My Leave Balances",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/leaves/balances",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Get Employee Balances (Manager)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/leaves/balances/{{employee_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Get My Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notifications/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employee_token}}" }]
+          }
+        },
+        {
+          "name": "Get All Notification Logs (Manager)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/notifications?page=0&size=20", "host": ["{{base_url}}"], "path": ["api","notifications"], "query": [{"key":"page","value":"0"},{"key":"size","value":"20"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        },
+        {
+          "name": "Get Employee Notifications (Manager)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notifications/employee/{{employee_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
