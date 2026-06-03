@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Read service name and Logstash host from Spring environment -->
+    <springProperty name="APP_NAME" source="spring.application.name" defaultValue="lms-service"/>
+    <springProperty name="LOGSTASH_HOST" source="logstash.host" defaultValue="localhost"/>
+
+    <!-- ── Console Appender ────────────────────────────────────────────────── -->
+    <!-- Human-readable format with trace IDs for local development             -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [traceId=%X{traceId:-} spanId=%X{spanId:-}] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ── Logstash TCP Appender ───────────────────────────────────────────── -->
+    <!-- Sends structured JSON logs over TCP to Logstash:5000                   -->
+    <!-- Falls back silently if Logstash is unavailable (local dev)             -->
+    <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>${LOGSTASH_HOST}:5000</destination>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Tag every log entry with the service name for Kibana filtering -->
+            <customFields>{"service":"${APP_NAME}"}</customFields>
+            <!-- Include distributed trace IDs so logs can be correlated -->
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+        </encoder>
+        <!-- Automatically reconnect if Logstash restarts -->
+        <reconnectionDelay>10 seconds</reconnectionDelay>
+        <keepAliveDuration>5 minutes</keepAliveDuration>
+    </appender>
+
+    <!-- ── Async Wrapper ──────────────────────────────────────────────────── -->
+    <!-- Wraps Logstash appender in async queue — prevents TCP I/O from        -->
+    <!-- blocking application threads (neverBlock=true drops logs instead)     -->
+    <appender name="ASYNC_LOGSTASH" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="LOGSTASH"/>
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+    </appender>
+
+    <!-- ── Logger Configuration ──────────────────────────────────────────── -->
+    <!-- Reduce noise from Eureka client and Spring Cloud internals             -->
+    <logger name="com.netflix" level="WARN"/>
+    <logger name="org.springframework.cloud.netflix" level="WARN"/>
+    <logger name="com.sun.jersey" level="WARN"/>
+
+    <!-- Root: always log to console; also send to Logstash (async)            -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_LOGSTASH"/>
+    </root>
+
+</configuration>

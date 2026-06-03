@@ -1,6 +1,9 @@
 version: '3.8'
 
 services:
+
+  # ─── Infrastructure ──────────────────────────────────────────────────────────
+
   rabbitmq:
     image: rabbitmq:3-management
     container_name: rabbitmq
@@ -18,6 +21,60 @@ services:
     networks:
       - lms-network
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms256m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - lms-network
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.12.0
+    container_name: logstash
+    ports:
+      - "5001:5000"
+      - "9600:9600"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx256m
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9600 | grep -q 'green\\|yellow'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - lms-network
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - lms-network
+
   eureka-server:
     build:
       context: ./eureka
@@ -25,8 +82,12 @@ services:
     container_name: eureka-server
     ports:
       - "8761:8761"
+    environment:
+      LOGSTASH_HOST: logstash
     depends_on:
       rabbitmq:
+        condition: service_healthy
+      logstash:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
@@ -49,10 +110,13 @@ services:
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      LOGSTASH_HOST: logstash
     depends_on:
       eureka-server:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      logstash:
         condition: service_healthy
     networks:
       - lms-network
@@ -69,10 +133,13 @@ services:
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      LOGSTASH_HOST: logstash
     depends_on:
       eureka-server:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      logstash:
         condition: service_healthy
     networks:
       - lms-network
@@ -89,10 +156,13 @@ services:
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      LOGSTASH_HOST: logstash
     depends_on:
       eureka-server:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      logstash:
         condition: service_healthy
     networks:
       - lms-network
@@ -109,10 +179,13 @@ services:
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      LOGSTASH_HOST: logstash
     depends_on:
       eureka-server:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      logstash:
         condition: service_healthy
     networks:
       - lms-network
@@ -127,6 +200,7 @@ services:
     environment:
       JWT_SECRET: mySecretKey256BitsLongForHS256Algorithm!
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      LOGSTASH_HOST: logstash
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -138,9 +212,15 @@ services:
         condition: service_started
       notification-service:
         condition: service_started
+      logstash:
+        condition: service_healthy
     networks:
       - lms-network
 
 networks:
   lms-network:
     driver: bridge
+
+volumes:
+  elasticsearch-data:
+    driver: local

@@ -77,6 +77,13 @@
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
+		<!-- Logstash Logback Encoder — structured JSON logs for ELK stack -->
+		<dependency>
+			<groupId>net.logstash.logback</groupId>
+			<artifactId>logstash-logback-encoder</artifactId>
+			<version>7.4</version>
+		</dependency>
+
 		<!-- Dev tools (hot reload) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
