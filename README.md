@@ -2,6 +2,12 @@
 
 A backend microservices system for managing employee leaves, built with Java Spring Boot 3.2.5, Spring Cloud 2023.0.1, RabbitMQ, and Docker.
 
+**GitHub Repository:** [https://github.com/vishalkumar392392/Microservices-leave-management](https://github.com/vishalkumar392392/Microservices-leave-management)
+
+---
+
+## **> [VIDEO DEMO — Watch the full system walkthrough here](https://drive.google.com/file/d/15kzlZ-OT5hEdhBYlCYmaR0RX8vws0MBa/view?usp=share_link) <**
+
 ---
 
 ## Architecture

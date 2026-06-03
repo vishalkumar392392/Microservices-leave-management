@@ -775,6 +775,29 @@ Authorization: Bearer <manager_token>
 
 ---
 
+## H2 Database Console Access
+
+Each service exposes an H2 in-memory database console. Access these **directly on each service's port** — they are not routed through the API Gateway.
+
+| Service | Console URL | JDBC URL |
+|---|---|---|
+| **Auth** | `http://localhost:8081/h2-console` | `jdbc:h2:mem:authdb` |
+| **Employee** | `http://localhost:8082/h2-console` | `jdbc:h2:mem:employeedb` |
+| **Leave** | `http://localhost:8083/h2-console` | `jdbc:h2:mem:leavedb` |
+| **Notification** | `http://localhost:8084/h2-console` | `jdbc:h2:mem:notificationdb` |
+
+**Login credentials (same for all services):**
+
+| Field | Value |
+|---|---|
+| Driver Class | `org.h2.Driver` |
+| Username | `sa` |
+| Password | *(leave blank)* |
+
+> **Note:** Databases are in-memory (`mem:`). All data is lost on service restart.
+
+---
+
 ## Common Error Responses
 
 ### 401 Unauthorized — Missing or invalid JWT
