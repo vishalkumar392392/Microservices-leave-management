@@ -8,6 +8,8 @@ A backend microservices system for managing employee leaves, built with Java Spr
 
 ## **> [VIDEO DEMO — Watch the full system walkthrough here](https://drive.google.com/file/d/15kzlZ-OT5hEdhBYlCYmaR0RX8vws0MBa/view?usp=share_link) <**
 
+## **> [SUBMISSION ZIP — Download the complete project zip here](https://drive.google.com/file/d/1Y5yhv9DWhN25mFFkOI5Xbbof3nVLhRw3/view?usp=sharing) <**
+
 ---
 
 ## Architecture
